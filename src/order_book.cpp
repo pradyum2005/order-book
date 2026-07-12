@@ -1,56 +1,89 @@
 #include "order_book.h"
-#include <vector>
-#include <mutex>
 #include <algorithm>
- 
+#include <cmath>
+#include <mutex>
+
+OrderBook::OrderBook(Price minPrice, Price maxPrice, Price tickSize)
+    : minPrice_(minPrice), maxPrice_(maxPrice), tickSize_(tickSize) {
+    numTicks_ = (int)std::llround((maxPrice - minPrice) / tickSize) + 1;
+    bids_.resize(numTicks_);
+    asks_.resize(numTicks_);
+}
+
+int OrderBook::priceToIndex(Price p) const {
+    return (int)((p - minPrice_) / tickSize_ + 0.5); 
+}
+
+bool OrderBook::isValidPrice(Price p) const {
+    if (p < minPrice_ || p > maxPrice_) return false;
+
+    double ticks = (p - minPrice_) / tickSize_;
+    double rounded = std::round(ticks);
+    return std::abs(ticks - rounded) < 1e-9;
+}
+
+Price OrderBook::indexToPrice(int idx) const {
+    return minPrice_ + idx * tickSize_;
+}
+
 std::vector<Trade> OrderBook::addOrder(Order order) {
     std::unique_lock<std::shared_mutex> lock(mutex_);
-    std::vector<Trade> trades = matchOrder(order);
- 
-     // Fire onTrade callback for every trade that happened.
-    if (callbacks_.onTrade) {
-        for (const auto& t : trades)
-            callbacks_.onTrade(t);
+
+    if (order.type == OrderType::LIMIT && !isValidPrice(order.price)) {
+        return {};
     }
 
-    // If still has remaining quantity and it's a LIMIT order, rest it on the book
+    std::vector<Trade> trades = matchOrder(order);
+
+    if (callbacks_.onTrade)
+        for (const auto& t : trades)
+            callbacks_.onTrade(t);
+
     if (!order.isFilled() && order.type == OrderType::LIMIT) {
         insertOrder(order);
         if (callbacks_.onOrderAdded)
             callbacks_.onOrderAdded(order);
     }
-    // MARKET orders that can't be fully filled are simply dropped (no resting)
- 
+
     return trades;
 }
- 
+
+void OrderBook::insertOrder(const Order& order) {
+    int idx = priceToIndex(order.price);
+
+    if (order.side == Side::BID) {
+        bids_[idx].push_back(order);
+        if (bestBidIdx_ == -1 || idx > bestBidIdx_) bestBidIdx_ = idx;
+    } else {
+        asks_[idx].push_back(order);
+        if (bestAskIdx_ == -1 || idx < bestAskIdx_) bestAskIdx_ = idx;
+    }
+
+    orderIndex_[order.id] = { order.side, idx };
+}
+
 bool OrderBook::cancelOrder(OrderId id) {
     std::unique_lock<std::shared_mutex> lock(mutex_);
 
     auto it = orderIndex_.find(id);
     if (it == orderIndex_.end()) return false;
- 
+
     Side side = it->second.side;
-    Price price = it->second.price;
- 
-    auto removeFromLevel = [&](auto& book) {
-        auto levelIt = book.find(price);
-        if (levelIt == book.end()) return;
- 
-        auto& level = levelIt->second;
-        for (auto orderIt = level.begin(); orderIt != level.end(); ++orderIt) {
-            if (orderIt->id == id) {
-                level.erase(orderIt);
-                break;
-            }
+    int idx = it->second.index;
+
+    auto& level = (side == Side::BID) ? bids_[idx] : asks_[idx];
+    for (auto orderIt = level.begin(); orderIt != level.end(); ++orderIt) {
+        if (orderIt->id == id) {
+            level.erase(orderIt);
+            break;
         }
-        if (level.empty()) book.erase(levelIt);
-    };
- 
-    if (side == Side::BID) removeFromLevel(bids_);
-    else                   removeFromLevel(asks_);
- 
+    }
+
     orderIndex_.erase(it);
+
+    // If we just emptied out the best level, walk to the next best one.
+    if (level.empty())
+        refreshBestAfterEmpty(side);
 
     if (callbacks_.onOrderCancelled)
         callbacks_.onOrderCancelled(id);
@@ -58,26 +91,26 @@ bool OrderBook::cancelOrder(OrderId id) {
     return true;
 }
 
-const BidMap OrderBook::bidsSnapshot() const {
-    std::shared_lock<std::shared_mutex> lock(mutex_);
-    return bids_;
-}
- 
-const AskMap OrderBook::asksSnapshot() const {
-    std::shared_lock<std::shared_mutex> lock(mutex_);
-    return asks_;
+
+void OrderBook::refreshBestAfterEmpty(Side side) {
+    if (side == Side::BID) {
+        while (bestBidIdx_ >= 0 && bids_[bestBidIdx_].empty()) bestBidIdx_--;
+    } else {
+        while (bestAskIdx_ < numTicks_ && asks_[bestAskIdx_].empty()) bestAskIdx_++;
+        if (bestAskIdx_ == numTicks_) bestAskIdx_ = -1;
+    }
 }
 
 std::optional<Price> OrderBook::bestBid() const {
     std::shared_lock<std::shared_mutex> lock(mutex_);
-    if (bids_.empty()) return std::nullopt;
-    return bids_.begin()->first;
+    if (bestBidIdx_ == -1) return std::nullopt;
+    return indexToPrice(bestBidIdx_);
 }
 
 std::optional<Price> OrderBook::bestAsk() const {
     std::shared_lock<std::shared_mutex> lock(mutex_);
-    if (asks_.empty()) return std::nullopt;
-    return asks_.begin()->first;
+    if (bestAskIdx_ == -1) return std::nullopt;
+    return indexToPrice(bestAskIdx_);
 }
 
 size_t OrderBook::orderCount() const {
@@ -85,43 +118,42 @@ size_t OrderBook::orderCount() const {
     return orderIndex_.size();
 }
 
-// --- Private ---
+
 std::vector<Trade> OrderBook::matchOrder(Order& incoming) {
+    // BID incoming eats into asks_ starting from bestAskIdx_, moving up (step +1)
+    // ASK incoming eats into bids_ starting from bestBidIdx_, moving down (step -1)
     if (incoming.side == Side::BID)
-        return matchAgainst(incoming, asks_, incoming.timestamp);
+        return matchAgainst(incoming, asks_, bestAskIdx_, +1, incoming.timestamp);
     else
-        return matchAgainst(incoming, bids_, incoming.timestamp);
+        return matchAgainst(incoming, bids_, bestBidIdx_, -1, incoming.timestamp);
 }
- 
-void OrderBook::insertOrder(const Order& order) {
-    if (order.side == Side::BID)
-        bids_[order.price].push_back(order);
-    else
-        asks_[order.price].push_back(order);
- 
-    orderIndex_[order.id] = { order.side, order.price };
-}
- 
-template <typename MapType>
-std::vector<Trade> OrderBook::matchAgainst(Order& incoming, MapType& oppositeBook, Timestamp ts) {
+
+std::vector<Trade> OrderBook::matchAgainst(Order& incoming, std::vector<PriceLevel>& oppositeBook,
+                                            int& bestIdx, int step, Timestamp ts) {
     std::vector<Trade> trades;
- 
-    auto levelIt = oppositeBook.begin();
-    while (levelIt != oppositeBook.end() && !incoming.isFilled()) {
-        Price levelPrice = levelIt->first;
- 
-        // Price check: BID incoming matches if levelPrice <= incoming.price (for LIMIT)
-        // MARKET orders match at any price
+    trades.reserve(4);
+
+    while (bestIdx >= 0 && bestIdx < numTicks_ && !incoming.isFilled()) {
+        Price levelPrice = indexToPrice(bestIdx);
+
         bool priceMatches = (incoming.type == OrderType::MARKET) ||
                             (incoming.side == Side::BID ? levelPrice <= incoming.price
                                                         : levelPrice >= incoming.price);
         if (!priceMatches) break;
- 
-        auto& level = levelIt->second;
+
+        auto& level = oppositeBook[bestIdx];
+
+        // level can be empty here if everything on it got cancelled earlier —
+        // just skip past it instead of stopping the match
+        if (level.empty()) {
+            bestIdx += step;
+            continue;
+        }
+
         while (!level.empty() && !incoming.isFilled()) {
             Order& resting = level.front();
             Quantity fillQty = std::min(incoming.remainingQty(), resting.remainingQty());
- 
+
             trades.push_back({
                 incoming.side == Side::BID ? incoming.id : resting.id,
                 incoming.side == Side::BID ? resting.id  : incoming.id,
@@ -129,25 +161,23 @@ std::vector<Trade> OrderBook::matchAgainst(Order& incoming, MapType& oppositeBoo
                 fillQty,
                 ts
             });
- 
+
             incoming.filledQty += fillQty;
             resting.filledQty  += fillQty;
- 
+
             if (resting.isFilled()) {
                 orderIndex_.erase(resting.id);
                 level.pop_front();
             }
         }
- 
-        if (level.empty()) levelIt = oppositeBook.erase(levelIt);
-        else               ++levelIt;
+
+        if (level.empty()) bestIdx += step;
     }
- 
+
     if (incoming.isFilled())
         incoming.status = OrderStatus::FILLED;
     else if (incoming.filledQty > 0)
         incoming.status = OrderStatus::PARTIALLY_FILLED;
- 
+
     return trades;
 }
- 

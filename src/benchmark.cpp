@@ -28,6 +28,29 @@ void printStat(const std::string& label, double value, const std::string& unit) 
               << std::right << std::setw(12) << std::fixed << std::setprecision(2)
               << value << "  " << unit << "\n";
 }
+
+// --------------------------------------------------------
+//  Validation: reject off-tick limit prices
+//  Confirms the order book accepts valid prices and rejects
+//  prices that do not line up with the configured tick size.
+// --------------------------------------------------------
+void benchTickValidityCheck() {
+    printHeader("Tick Validity Check");
+
+    OrderBook book(90.0, 110.0, 0.01);
+
+    auto validTrades = book.addOrder(Order(1, Side::BID, OrderType::LIMIT, 100.00, 1, 0));
+    bool validAccepted = validTrades.empty() && book.orderCount() == 1;
+
+    auto invalidTrades = book.addOrder(Order(2, Side::ASK, OrderType::LIMIT, 100.005, 1, 1));
+    bool invalidRejected = invalidTrades.empty() && book.orderCount() == 1;
+
+    std::cout << "Valid tick price accepted: " << (validAccepted ? "yes" : "no") << "\n";
+    std::cout << "Off-tick price rejected:   " << (invalidRejected ? "yes" : "no") << "\n";
+    std::cout << "Result: "
+              << ((validAccepted && invalidRejected) ? "PASS" : "FAIL")
+              << "\n";
+}
  
 // --------------------------------------------------------
 //  Benchmark 1: Limit order insert throughput
@@ -37,7 +60,7 @@ void printStat(const std::string& label, double value, const std::string& unit) 
 void benchLimitInsert(int N = 100000) {
     printHeader("Limit Order Insert Throughput");
  
-    OrderBook book;
+    OrderBook book(90.0, 110.0, 0.01);
     std::vector<Order> orders;
     orders.reserve(N);
  
@@ -74,7 +97,7 @@ void benchMarketMatchLatency(int N = 10000) {
  
     // Each iteration: fresh book with one resting ask, one market buy.
     for (int i = 0; i < N; i++) {
-        OrderBook book;
+        OrderBook book(90.0, 110.0, 0.01);
         Order ask(0, Side::ASK, OrderType::LIMIT, 100.0, 10, 0);
         book.addOrder(ask);
  
@@ -106,7 +129,7 @@ void benchMarketMatchLatency(int N = 10000) {
 void benchCancelThroughput(int N = 50000) {
     printHeader("Cancel Order Throughput");
  
-    OrderBook book;
+    OrderBook book(90.0, 110.0, 0.01);
     for (int i = 0; i < N; i++) {
         Side side   = (i % 2 == 0) ? Side::BID : Side::ASK;
         Price price = (side == Side::BID) ? 99.0 : 101.0;
@@ -135,7 +158,7 @@ void benchCancelThroughput(int N = 50000) {
 void benchConcurrentInsert(int N = 100000, int numThreads = 4) {
     printHeader("Concurrent Insert (Multi-threaded)");
  
-    OrderBook book;
+    OrderBook book(90.0, 110.0, 0.01);
     std::atomic<int> counter{0};
  
     auto worker = [&](int threadId) {
@@ -179,7 +202,7 @@ void benchCallbackOverhead(int N = 10000) {
         std::vector<long long> lats;
         lats.reserve(N);
         for (int i = 0; i < N; i++) {
-            OrderBook book;
+            OrderBook book(90.0, 110.0, 0.01);
             book.addOrder(Order(0, Side::ASK, OrderType::LIMIT, 100.0, 1, 0));
             Order buy(1, Side::BID, OrderType::MARKET, 0.0, 1, 1);
             lats.push_back(timeOnce([&]{ book.addOrder(buy); }));
@@ -193,7 +216,7 @@ void benchCallbackOverhead(int N = 10000) {
         lats.reserve(N);
         std::atomic<int> tradeCount{0};
         for (int i = 0; i < N; i++) {
-            OrderBook book;
+            OrderBook book(90.0, 110.0, 0.01);
             OrderBookCallbacks cbs;
             cbs.onTrade = [&](const Trade&) { tradeCount.fetch_add(1, std::memory_order_relaxed); };
             book.setCallbacks(cbs);
@@ -213,6 +236,7 @@ int main() {
     std::cout << "Order Matching Engine — Day 3 Benchmarks\n";
     std::cout << std::string(50, '-') << "\n";
  
+    benchTickValidityCheck();
     benchLimitInsert();
     benchMarketMatchLatency();
     benchCancelThroughput();

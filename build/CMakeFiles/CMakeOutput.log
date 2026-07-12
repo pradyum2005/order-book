@@ -447,3 +447,55 @@ Parsed CXX implicit link information from above output:
   implicit fwks: []
 
 
+Determining if the include file pthread.h exists passed with the following output:
+Change Dir: /root/order-matching-engine/build/CMakeFiles/CMakeTmp
+
+Run Build Command(s):/usr/bin/gmake -f Makefile cmTC_58eb0/fast && gmake[1]: Entering directory '/root/order-matching-engine/build/CMakeFiles/CMakeTmp'
+/usr/bin/gmake  -f CMakeFiles/cmTC_58eb0.dir/build.make CMakeFiles/cmTC_58eb0.dir/build
+gmake[2]: Entering directory '/root/order-matching-engine/build/CMakeFiles/CMakeTmp'
+Building CXX object CMakeFiles/cmTC_58eb0.dir/CheckIncludeFile.cxx.o
+/usr/bin/c++   -std=gnu++17 -o CMakeFiles/cmTC_58eb0.dir/CheckIncludeFile.cxx.o -c /root/order-matching-engine/build/CMakeFiles/CMakeTmp/CheckIncludeFile.cxx
+Linking CXX executable cmTC_58eb0
+/usr/bin/cmake -E cmake_link_script CMakeFiles/cmTC_58eb0.dir/link.txt --verbose=1
+/usr/bin/c++ CMakeFiles/cmTC_58eb0.dir/CheckIncludeFile.cxx.o -o cmTC_58eb0 
+gmake[2]: Leaving directory '/root/order-matching-engine/build/CMakeFiles/CMakeTmp'
+gmake[1]: Leaving directory '/root/order-matching-engine/build/CMakeFiles/CMakeTmp'
+
+
+
+Performing C++ SOURCE FILE Test CMAKE_HAVE_LIBC_PTHREAD succeeded with the following output:
+Change Dir: /root/order-matching-engine/build/CMakeFiles/CMakeTmp
+
+Run Build Command(s):/usr/bin/gmake -f Makefile cmTC_c349d/fast && gmake[1]: Entering directory '/root/order-matching-engine/build/CMakeFiles/CMakeTmp'
+/usr/bin/gmake  -f CMakeFiles/cmTC_c349d.dir/build.make CMakeFiles/cmTC_c349d.dir/build
+gmake[2]: Entering directory '/root/order-matching-engine/build/CMakeFiles/CMakeTmp'
+Building CXX object CMakeFiles/cmTC_c349d.dir/src.cxx.o
+/usr/bin/c++ -DCMAKE_HAVE_LIBC_PTHREAD  -std=gnu++17 -o CMakeFiles/cmTC_c349d.dir/src.cxx.o -c /root/order-matching-engine/build/CMakeFiles/CMakeTmp/src.cxx
+Linking CXX executable cmTC_c349d
+/usr/bin/cmake -E cmake_link_script CMakeFiles/cmTC_c349d.dir/link.txt --verbose=1
+/usr/bin/c++ CMakeFiles/cmTC_c349d.dir/src.cxx.o -o cmTC_c349d 
+gmake[2]: Leaving directory '/root/order-matching-engine/build/CMakeFiles/CMakeTmp'
+gmake[1]: Leaving directory '/root/order-matching-engine/build/CMakeFiles/CMakeTmp'
+
+
+Source file was:
+#include <pthread.h>
+
+static void* test_func(void* data)
+{
+  return data;
+}
+
+int main(void)
+{
+  pthread_t thread;
+  pthread_create(&thread, NULL, test_func, NULL);
+  pthread_detach(thread);
+  pthread_cancel(thread);
+  pthread_join(thread, NULL);
+  pthread_atfork(NULL, NULL, NULL);
+  pthread_exit(NULL);
+
+  return 0;
+}
+

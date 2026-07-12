@@ -63,7 +63,8 @@ CMAKE_BINARY_DIR = /root/order-matching-engine/build
 # Directory level rules for the build root directory
 
 # The main recursive "all" target.
-all: CMakeFiles/engine.dir/all
+all: CMakeFiles/order_book_lib.dir/all
+all: CMakeFiles/benchmark.dir/all
 .PHONY : all
 
 # The main recursive "preinstall" target.
@@ -71,34 +72,61 @@ preinstall:
 .PHONY : preinstall
 
 # The main recursive "clean" target.
-clean: CMakeFiles/engine.dir/clean
+clean: CMakeFiles/order_book_lib.dir/clean
+clean: CMakeFiles/benchmark.dir/clean
 .PHONY : clean
 
 #=============================================================================
-# Target rules for target CMakeFiles/engine.dir
+# Target rules for target CMakeFiles/order_book_lib.dir
 
 # All Build rule for target.
-CMakeFiles/engine.dir/all:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/engine.dir/build.make CMakeFiles/engine.dir/depend
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/engine.dir/build.make CMakeFiles/engine.dir/build
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --progress-dir=/root/order-matching-engine/build/CMakeFiles --progress-num=1,2 "Built target engine"
-.PHONY : CMakeFiles/engine.dir/all
+CMakeFiles/order_book_lib.dir/all:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/order_book_lib.dir/build.make CMakeFiles/order_book_lib.dir/depend
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/order_book_lib.dir/build.make CMakeFiles/order_book_lib.dir/build
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --progress-dir=/root/order-matching-engine/build/CMakeFiles --progress-num=3,4 "Built target order_book_lib"
+.PHONY : CMakeFiles/order_book_lib.dir/all
 
 # Build rule for subdir invocation for target.
-CMakeFiles/engine.dir/rule: cmake_check_build_system
+CMakeFiles/order_book_lib.dir/rule: cmake_check_build_system
 	$(CMAKE_COMMAND) -E cmake_progress_start /root/order-matching-engine/build/CMakeFiles 2
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 CMakeFiles/engine.dir/all
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 CMakeFiles/order_book_lib.dir/all
 	$(CMAKE_COMMAND) -E cmake_progress_start /root/order-matching-engine/build/CMakeFiles 0
-.PHONY : CMakeFiles/engine.dir/rule
+.PHONY : CMakeFiles/order_book_lib.dir/rule
 
 # Convenience name for target.
-engine: CMakeFiles/engine.dir/rule
-.PHONY : engine
+order_book_lib: CMakeFiles/order_book_lib.dir/rule
+.PHONY : order_book_lib
 
 # clean rule for target.
-CMakeFiles/engine.dir/clean:
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/engine.dir/build.make CMakeFiles/engine.dir/clean
-.PHONY : CMakeFiles/engine.dir/clean
+CMakeFiles/order_book_lib.dir/clean:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/order_book_lib.dir/build.make CMakeFiles/order_book_lib.dir/clean
+.PHONY : CMakeFiles/order_book_lib.dir/clean
+
+#=============================================================================
+# Target rules for target CMakeFiles/benchmark.dir
+
+# All Build rule for target.
+CMakeFiles/benchmark.dir/all: CMakeFiles/order_book_lib.dir/all
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/benchmark.dir/build.make CMakeFiles/benchmark.dir/depend
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/benchmark.dir/build.make CMakeFiles/benchmark.dir/build
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --progress-dir=/root/order-matching-engine/build/CMakeFiles --progress-num=1,2 "Built target benchmark"
+.PHONY : CMakeFiles/benchmark.dir/all
+
+# Build rule for subdir invocation for target.
+CMakeFiles/benchmark.dir/rule: cmake_check_build_system
+	$(CMAKE_COMMAND) -E cmake_progress_start /root/order-matching-engine/build/CMakeFiles 4
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 CMakeFiles/benchmark.dir/all
+	$(CMAKE_COMMAND) -E cmake_progress_start /root/order-matching-engine/build/CMakeFiles 0
+.PHONY : CMakeFiles/benchmark.dir/rule
+
+# Convenience name for target.
+benchmark: CMakeFiles/benchmark.dir/rule
+.PHONY : benchmark
+
+# clean rule for target.
+CMakeFiles/benchmark.dir/clean:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/benchmark.dir/build.make CMakeFiles/benchmark.dir/clean
+.PHONY : CMakeFiles/benchmark.dir/clean
 
 #=============================================================================
 # Special targets to cleanup operation of make.

@@ -1,6 +1,5 @@
 #pragma once
 #include "order.h"
-#include <map>
 #include <deque>
 #include <unordered_map>
 #include <functional>
@@ -10,9 +9,6 @@
  
 using PriceLevel = std::deque<Order>;
  
-using BidMap = std::map<Price, PriceLevel, std::greater<Price>>;
-using AskMap = std::map<Price, PriceLevel, std::less<Price>>;
- 
 struct Trade {
     OrderId buyOrderId;
     OrderId sellOrderId;
@@ -21,9 +17,7 @@ struct Trade {
     Timestamp timestamp;
 };
  
-// --- Event Callbacks ---
-// These are fired after each operation completes, still under the write lock.
-// Callbacks should be fast (e.g. push to a queue) — never block inside them.
+
 struct OrderBookCallbacks {
     std::function<void(const Trade&)>  onTrade;
     std::function<void(const Order&)>  onOrderAdded;
@@ -32,39 +26,46 @@ struct OrderBookCallbacks {
  
 class OrderBook {
 public:
-    // Register callbacks before submitting orders.
+    
+    OrderBook(Price minPrice, Price maxPrice, Price tickSize);
+ 
     void setCallbacks(OrderBookCallbacks cbs) { callbacks_ = std::move(cbs); }
  
-    // Write operations — take exclusive lock internally.
     std::vector<Trade> addOrder(Order order);
     bool cancelOrder(OrderId id);
  
-    // Read operations — take shared lock internally.
-    const BidMap  bidsSnapshot() const;
-    const AskMap  asksSnapshot() const;
     std::optional<Price> bestBid() const;
     std::optional<Price> bestAsk() const;
     size_t orderCount() const;
  
 private:
-    BidMap bids_;
-    AskMap asks_;
+    Price minPrice_, maxPrice_, tickSize_;
+    int numTicks_;
+ 
+
+    std::vector<PriceLevel> bids_;
+    std::vector<PriceLevel> asks_;
+ 
+    int bestBidIdx_ = -1;
+    int bestAskIdx_ = -1;
  
     struct OrderLocation {
         Side side;
-        Price price;
+        int index;   
     };
     std::unordered_map<OrderId, OrderLocation> orderIndex_;
  
     OrderBookCallbacks callbacks_;
- 
-    // The mutex: shared_lock for reads, unique_lock for writes.
     mutable std::shared_mutex mutex_;
  
-    // Internal helpers — called while write lock is already held, no locking inside.
+    int priceToIndex(Price p) const;
+    Price indexToPrice(int idx) const;
+    bool isValidPrice(Price p) const;
+ 
     std::vector<Trade> matchOrder(Order& incoming);
     void insertOrder(const Order& order);
+    void refreshBestAfterEmpty(Side side);
  
-    template <typename MapType>
-    std::vector<Trade> matchAgainst(Order& incoming, MapType& oppositeBook, Timestamp ts);
+    std::vector<Trade> matchAgainst(Order& incoming, std::vector<PriceLevel>& oppositeBook,
+                                     int& bestIdx, int step, Timestamp ts);
 };

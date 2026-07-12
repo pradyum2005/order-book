@@ -145,7 +145,7 @@ CMAKE_PROJECT_DESCRIPTION:STATIC=
 CMAKE_PROJECT_HOMEPAGE_URL:STATIC=
 
 //Value Computed by CMake
-CMAKE_PROJECT_NAME:STATIC=MatchingEngine
+CMAKE_PROJECT_NAME:STATIC=OrderMatchingEngine
 
 //Path to a program.
 CMAKE_RANLIB:FILEPATH=/usr/bin/ranlib
@@ -217,6 +217,15 @@ MatchingEngine_IS_TOP_LEVEL:STATIC=ON
 
 //Value Computed by CMake
 MatchingEngine_SOURCE_DIR:STATIC=/root/order-matching-engine
+
+//Value Computed by CMake
+OrderMatchingEngine_BINARY_DIR:STATIC=/root/order-matching-engine/build
+
+//Value Computed by CMake
+OrderMatchingEngine_IS_TOP_LEVEL:STATIC=ON
+
+//Value Computed by CMake
+OrderMatchingEngine_SOURCE_DIR:STATIC=/root/order-matching-engine
 
 
 ########################
@@ -301,6 +310,10 @@ CMAKE_GENERATOR_INSTANCE:INTERNAL=
 CMAKE_GENERATOR_PLATFORM:INTERNAL=
 //Name of generator toolset.
 CMAKE_GENERATOR_TOOLSET:INTERNAL=
+//Test CMAKE_HAVE_LIBC_PTHREAD
+CMAKE_HAVE_LIBC_PTHREAD:INTERNAL=1
+//Have include pthread.h
+CMAKE_HAVE_PTHREAD_H:INTERNAL=1
 //Source directory with the top level CMakeLists.txt file for this
 // project
 CMAKE_HOME_DIRECTORY:INTERNAL=/root/order-matching-engine
@@ -366,4 +379,6 @@ CMAKE_STRIP-ADVANCED:INTERNAL=1
 CMAKE_UNAME:INTERNAL=/usr/bin/uname
 //ADVANCED property for variable: CMAKE_VERBOSE_MAKEFILE
 CMAKE_VERBOSE_MAKEFILE-ADVANCED:INTERNAL=1
+//Details about finding Threads
+FIND_PACKAGE_MESSAGE_DETAILS_Threads:INTERNAL=[TRUE][v()]
 

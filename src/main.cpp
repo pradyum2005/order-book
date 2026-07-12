@@ -15,7 +15,7 @@ void printTrades(const std::vector<Trade>& trades) {
 }
  
 int main() {
-    OrderBook book;
+    OrderBook book(90.0, 110.0, 0.01);
     Timestamp ts = 0;
  
     std::cout << "=== Test 1: Add bids and asks, no match ===\n";
