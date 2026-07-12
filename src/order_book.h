@@ -4,9 +4,11 @@
 #include <unordered_map>
 #include <functional>
 #include <optional>
-#include <shared_mutex>
 #include <vector>
- 
+
+// Forward declaration for friend class
+class MatchingEngine;
+
 using PriceLevel = std::deque<Order>;
  
 struct Trade {
@@ -25,6 +27,8 @@ struct OrderBookCallbacks {
 };
  
 class OrderBook {
+    friend class MatchingEngine;  // Allow MatchingEngine to access internals
+
 public:
     
     OrderBook(Price minPrice, Price maxPrice, Price tickSize);
@@ -56,7 +60,6 @@ private:
     std::unordered_map<OrderId, OrderLocation> orderIndex_;
  
     OrderBookCallbacks callbacks_;
-    mutable std::shared_mutex mutex_;
  
     int priceToIndex(Price p) const;
     Price indexToPrice(int idx) const;

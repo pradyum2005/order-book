@@ -83,17 +83,33 @@ CMakeFiles/order_book_lib.dir/src/order_book.cpp.s: cmake_force
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/order_book_lib.dir/src/order_book.cpp.s"
 	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /root/order-matching-engine/src/order_book.cpp -o CMakeFiles/order_book_lib.dir/src/order_book.cpp.s
 
+CMakeFiles/order_book_lib.dir/src/matching_engine.cpp.o: CMakeFiles/order_book_lib.dir/flags.make
+CMakeFiles/order_book_lib.dir/src/matching_engine.cpp.o: ../src/matching_engine.cpp
+CMakeFiles/order_book_lib.dir/src/matching_engine.cpp.o: CMakeFiles/order_book_lib.dir/compiler_depend.ts
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/root/order-matching-engine/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_2) "Building CXX object CMakeFiles/order_book_lib.dir/src/matching_engine.cpp.o"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -MD -MT CMakeFiles/order_book_lib.dir/src/matching_engine.cpp.o -MF CMakeFiles/order_book_lib.dir/src/matching_engine.cpp.o.d -o CMakeFiles/order_book_lib.dir/src/matching_engine.cpp.o -c /root/order-matching-engine/src/matching_engine.cpp
+
+CMakeFiles/order_book_lib.dir/src/matching_engine.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/order_book_lib.dir/src/matching_engine.cpp.i"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /root/order-matching-engine/src/matching_engine.cpp > CMakeFiles/order_book_lib.dir/src/matching_engine.cpp.i
+
+CMakeFiles/order_book_lib.dir/src/matching_engine.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/order_book_lib.dir/src/matching_engine.cpp.s"
+	/usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /root/order-matching-engine/src/matching_engine.cpp -o CMakeFiles/order_book_lib.dir/src/matching_engine.cpp.s
+
 # Object files for target order_book_lib
 order_book_lib_OBJECTS = \
-"CMakeFiles/order_book_lib.dir/src/order_book.cpp.o"
+"CMakeFiles/order_book_lib.dir/src/order_book.cpp.o" \
+"CMakeFiles/order_book_lib.dir/src/matching_engine.cpp.o"
 
 # External object files for target order_book_lib
 order_book_lib_EXTERNAL_OBJECTS =
 
 liborder_book_lib.a: CMakeFiles/order_book_lib.dir/src/order_book.cpp.o
+liborder_book_lib.a: CMakeFiles/order_book_lib.dir/src/matching_engine.cpp.o
 liborder_book_lib.a: CMakeFiles/order_book_lib.dir/build.make
 liborder_book_lib.a: CMakeFiles/order_book_lib.dir/link.txt
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --bold --progress-dir=/root/order-matching-engine/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_2) "Linking CXX static library liborder_book_lib.a"
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --bold --progress-dir=/root/order-matching-engine/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_3) "Linking CXX static library liborder_book_lib.a"
 	$(CMAKE_COMMAND) -P CMakeFiles/order_book_lib.dir/cmake_clean_target.cmake
 	$(CMAKE_COMMAND) -E cmake_link_script CMakeFiles/order_book_lib.dir/link.txt --verbose=$(VERBOSE)
 

@@ -1,4 +1,5 @@
 #include "order_book.h"
+#include "matching_engine.h"
 #include <chrono>
 #include <iostream>
 #include <iomanip>
@@ -152,15 +153,18 @@ void benchCancelThroughput(int N = 50000) {
  
 // --------------------------------------------------------
 //  Benchmark 4: Concurrent writes
-//  N/2 threads each submit orders simultaneously.
+//  N/2 threads each submit orders via queue to MatchingEngine.
 //  Measures total wall-clock time with real contention.
 // --------------------------------------------------------
 void benchConcurrentInsert(int N = 100000, int numThreads = 4) {
     printHeader("Concurrent Insert (Multi-threaded)");
- 
-    OrderBook book(90.0, 110.0, 0.01);
+    
+    MatchingEngine engine(90.0, 110.0, 0.01);
     std::atomic<int> counter{0};
- 
+    
+    // Start matching thread
+    std::thread matchThread([&]() { engine.runMatchingLoop(); });
+    
     auto worker = [&](int threadId) {
         int perThread = N / numThreads;
         int base = threadId * perThread;
@@ -169,21 +173,25 @@ void benchConcurrentInsert(int N = 100000, int numThreads = 4) {
             Side side   = (id % 2 == 0) ? Side::BID : Side::ASK;
             Price price = (side == Side::BID) ? 99.0 : 101.0;
             Order o(id, side, OrderType::LIMIT, price, 1, id);
-            book.addOrder(o);
+            while (!engine.submitOrder(o)) {
+                std::this_thread::yield();
+            }
             counter.fetch_add(1, std::memory_order_relaxed);
         }
     };
- 
+    
     auto t0 = Clock::now();
     std::vector<std::thread> threads;
     for (int t = 0; t < numThreads; t++)
         threads.emplace_back(worker, t);
     for (auto& t : threads) t.join();
+    engine.stop();
+    matchThread.join();
     auto t1 = Clock::now();
- 
+    
     double totalMs  = std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0).count() / 1000.0;
     double opsPerSec = N / (totalMs / 1000.0);
- 
+    
     printStat("Threads", numThreads, "");
     printStat("Total orders", N, "orders");
     printStat("Total time", totalMs, "ms");

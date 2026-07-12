@@ -1,4 +1,6 @@
 file(REMOVE_RECURSE
+  "CMakeFiles/order_book_lib.dir/src/matching_engine.cpp.o"
+  "CMakeFiles/order_book_lib.dir/src/matching_engine.cpp.o.d"
   "CMakeFiles/order_book_lib.dir/src/order_book.cpp.o"
   "CMakeFiles/order_book_lib.dir/src/order_book.cpp.o.d"
   "liborder_book_lib.a"

@@ -14,6 +14,7 @@ set(CMAKE_CXX_FLAGS_RELEASE "-O2")
 # --- Core library (shared by engine and benchmark) ---
 add_library(order_book_lib
     src/order_book.cpp
+    src/matching_engine.cpp
 )
 target_include_directories(order_book_lib PUBLIC src)
  
@@ -24,3 +25,7 @@ target_link_libraries(order_book_lib PUBLIC Threads::Threads)
 # --- Benchmark executable ---
 add_executable(benchmark src/benchmark.cpp)
 target_link_libraries(benchmark PRIVATE order_book_lib)
+
+# --- Demo/test executable ---
+add_executable(engine src/main.cpp)
+target_link_libraries(engine PRIVATE order_book_lib)

@@ -142,6 +142,19 @@ benchmark/fast:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/benchmark.dir/build.make CMakeFiles/benchmark.dir/build
 .PHONY : benchmark/fast
 
+#=============================================================================
+# Target rules for targets named engine
+
+# Build rule for target.
+engine: cmake_check_build_system
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 engine
+.PHONY : engine
+
+# fast build rule for target.
+engine/fast:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/engine.dir/build.make CMakeFiles/engine.dir/build
+.PHONY : engine/fast
+
 src/benchmark.o: src/benchmark.cpp.o
 .PHONY : src/benchmark.o
 
@@ -165,6 +178,54 @@ src/benchmark.s: src/benchmark.cpp.s
 src/benchmark.cpp.s:
 	$(MAKE) $(MAKESILENT) -f CMakeFiles/benchmark.dir/build.make CMakeFiles/benchmark.dir/src/benchmark.cpp.s
 .PHONY : src/benchmark.cpp.s
+
+src/main.o: src/main.cpp.o
+.PHONY : src/main.o
+
+# target to build an object file
+src/main.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/engine.dir/build.make CMakeFiles/engine.dir/src/main.cpp.o
+.PHONY : src/main.cpp.o
+
+src/main.i: src/main.cpp.i
+.PHONY : src/main.i
+
+# target to preprocess a source file
+src/main.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/engine.dir/build.make CMakeFiles/engine.dir/src/main.cpp.i
+.PHONY : src/main.cpp.i
+
+src/main.s: src/main.cpp.s
+.PHONY : src/main.s
+
+# target to generate assembly for a file
+src/main.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/engine.dir/build.make CMakeFiles/engine.dir/src/main.cpp.s
+.PHONY : src/main.cpp.s
+
+src/matching_engine.o: src/matching_engine.cpp.o
+.PHONY : src/matching_engine.o
+
+# target to build an object file
+src/matching_engine.cpp.o:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/order_book_lib.dir/build.make CMakeFiles/order_book_lib.dir/src/matching_engine.cpp.o
+.PHONY : src/matching_engine.cpp.o
+
+src/matching_engine.i: src/matching_engine.cpp.i
+.PHONY : src/matching_engine.i
+
+# target to preprocess a source file
+src/matching_engine.cpp.i:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/order_book_lib.dir/build.make CMakeFiles/order_book_lib.dir/src/matching_engine.cpp.i
+.PHONY : src/matching_engine.cpp.i
+
+src/matching_engine.s: src/matching_engine.cpp.s
+.PHONY : src/matching_engine.s
+
+# target to generate assembly for a file
+src/matching_engine.cpp.s:
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/order_book_lib.dir/build.make CMakeFiles/order_book_lib.dir/src/matching_engine.cpp.s
+.PHONY : src/matching_engine.cpp.s
 
 src/order_book.o: src/order_book.cpp.o
 .PHONY : src/order_book.o
@@ -199,10 +260,17 @@ help:
 	@echo "... edit_cache"
 	@echo "... rebuild_cache"
 	@echo "... benchmark"
+	@echo "... engine"
 	@echo "... order_book_lib"
 	@echo "... src/benchmark.o"
 	@echo "... src/benchmark.i"
 	@echo "... src/benchmark.s"
+	@echo "... src/main.o"
+	@echo "... src/main.i"
+	@echo "... src/main.s"
+	@echo "... src/matching_engine.o"
+	@echo "... src/matching_engine.i"
+	@echo "... src/matching_engine.s"
 	@echo "... src/order_book.o"
 	@echo "... src/order_book.i"
 	@echo "... src/order_book.s"

@@ -8,6 +8,7 @@ set(CMAKE_DEPENDS_LANGUAGES
 
 # The set of dependency files which are needed:
 set(CMAKE_DEPENDS_DEPENDENCY_FILES
+  "/root/order-matching-engine/src/matching_engine.cpp" "CMakeFiles/order_book_lib.dir/src/matching_engine.cpp.o" "gcc" "CMakeFiles/order_book_lib.dir/src/matching_engine.cpp.o.d"
   "/root/order-matching-engine/src/order_book.cpp" "CMakeFiles/order_book_lib.dir/src/order_book.cpp.o" "gcc" "CMakeFiles/order_book_lib.dir/src/order_book.cpp.o.d"
   )
 

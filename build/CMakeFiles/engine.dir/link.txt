@@ -1,1 +1,1 @@
-/usr/bin/c++ CMakeFiles/engine.dir/src/main.cpp.o -o engine 
+/usr/bin/c++ -O2 CMakeFiles/engine.dir/src/main.cpp.o -o engine  liborder_book_lib.a 

@@ -1,7 +1,6 @@
 #include "order_book.h"
 #include <algorithm>
 #include <cmath>
-#include <mutex>
 
 OrderBook::OrderBook(Price minPrice, Price maxPrice, Price tickSize)
     : minPrice_(minPrice), maxPrice_(maxPrice), tickSize_(tickSize) {
@@ -27,8 +26,6 @@ Price OrderBook::indexToPrice(int idx) const {
 }
 
 std::vector<Trade> OrderBook::addOrder(Order order) {
-    std::unique_lock<std::shared_mutex> lock(mutex_);
-
     if (order.type == OrderType::LIMIT && !isValidPrice(order.price)) {
         return {};
     }
@@ -63,8 +60,6 @@ void OrderBook::insertOrder(const Order& order) {
 }
 
 bool OrderBook::cancelOrder(OrderId id) {
-    std::unique_lock<std::shared_mutex> lock(mutex_);
-
     auto it = orderIndex_.find(id);
     if (it == orderIndex_.end()) return false;
 
@@ -102,19 +97,16 @@ void OrderBook::refreshBestAfterEmpty(Side side) {
 }
 
 std::optional<Price> OrderBook::bestBid() const {
-    std::shared_lock<std::shared_mutex> lock(mutex_);
     if (bestBidIdx_ == -1) return std::nullopt;
     return indexToPrice(bestBidIdx_);
 }
 
 std::optional<Price> OrderBook::bestAsk() const {
-    std::shared_lock<std::shared_mutex> lock(mutex_);
     if (bestAskIdx_ == -1) return std::nullopt;
     return indexToPrice(bestAskIdx_);
 }
 
 size_t OrderBook::orderCount() const {
-    std::shared_lock<std::shared_mutex> lock(mutex_);
     return orderIndex_.size();
 }
 
