@@ -165,6 +165,9 @@ std::vector<Trade> OrderBook::matchAgainst(Order& incoming, std::vector<PriceLev
 
         if (level.empty()) bestIdx += step;
     }
+    if (bestIdx < 0 || bestIdx >= numTicks_){
+          bestIdx = -1;
+    }
 
     if (incoming.isFilled())
         incoming.status = OrderStatus::FILLED;
