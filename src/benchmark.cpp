@@ -6,6 +6,7 @@
 #include <vector>
 #include <thread>
 #include <numeric>
+#include <algorithm>
  
 using Clock = std::chrono::high_resolution_clock;
 using ns    = std::chrono::nanoseconds;
