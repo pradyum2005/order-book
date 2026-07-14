@@ -1,6 +1,6 @@
 #pragma once
 #include "order.h"
-#include <deque>
+#include <list>
 #include <unordered_map>
 #include <functional>
 #include <optional>
@@ -9,7 +9,7 @@
 // Forward declaration for friend class
 class MatchingEngine;
 
-using PriceLevel = std::deque<Order>;
+using PriceLevel = std::list<Order>;
  
 struct Trade {
     OrderId buyOrderId;
@@ -25,6 +25,22 @@ struct OrderBookCallbacks {
     std::function<void(const Order&)>  onOrderAdded;
     std::function<void(OrderId)>       onOrderCancelled;
 };
+
+enum class OrderRejectReason {
+    INVALID_PRICE,
+    INVALID_QUANTITY,
+    INVALID_STATUS,
+    INVALID_FILLED_QTY,
+    INVALID_MARKET_ORDER,
+    DUPLICATE_ORDER_ID,
+};
+
+struct OrderResult {
+    bool accepted;
+    OrderStatus status;
+    std::optional<OrderRejectReason> rejectReason;
+    std::vector<Trade> trades;
+};
  
 class OrderBook {
     friend class MatchingEngine;  // Allow MatchingEngine to access internals
@@ -35,6 +51,7 @@ public:
  
     void setCallbacks(OrderBookCallbacks cbs) { callbacks_ = std::move(cbs); }
  
+    OrderResult addOrderDetailed(Order order);
     std::vector<Trade> addOrder(Order order);
     bool cancelOrder(OrderId id);
  
@@ -55,7 +72,8 @@ private:
  
     struct OrderLocation {
         Side side;
-        int index;   
+        int index;
+        PriceLevel::iterator iterator;
     };
     std::unordered_map<OrderId, OrderLocation> orderIndex_;
  
@@ -68,6 +86,7 @@ private:
     std::vector<Trade> matchOrder(Order& incoming);
     void insertOrder(const Order& order);
     void refreshBestAfterEmpty(Side side);
+    std::optional<OrderRejectReason> validateOrder(const Order& order) const;
  
     std::vector<Trade> matchAgainst(Order& incoming, std::vector<PriceLevel>& oppositeBook,
                                      int& bestIdx, int step, Timestamp ts);

@@ -2,18 +2,24 @@
 #include <chrono>
 
 MatchingEngine::MatchingEngine(Price minPrice, Price maxPrice, Price tickSize)
-    : book_(minPrice, maxPrice, tickSize), running_(false) {}
+    : book_(minPrice, maxPrice, tickSize), accepting_(true) {}
 
 MatchingEngine::~MatchingEngine() {
-    running_ = false;
+    stop();
 }
 
 bool MatchingEngine::submitOrder(const Order& order) {
+    if (!accepting_.load(std::memory_order_acquire))
+        return false;
+
     OrderRequest req(OrderRequest::ADD, order);
     return queue_.enqueue(req);
 }
 
 bool MatchingEngine::submitCancel(OrderId id) {
+    if (!accepting_.load(std::memory_order_acquire))
+        return false;
+
     OrderRequest req(OrderRequest::CANCEL, id);
     return queue_.enqueue(req);
 }
@@ -23,48 +29,15 @@ void MatchingEngine::setCallbacks(OrderBookCallbacks cbs) {
 }
 
 std::vector<Trade> MatchingEngine::processAddOrder(Order& order) {
-    // No lock — we own the book in this thread
-    if (order.type == OrderType::LIMIT && !book_.isValidPrice(order.price)) {
-        return {};
-    }
-
-    std::vector<Trade> trades = book_.matchOrder(order);
-
-    if (!order.isFilled() && order.type == OrderType::LIMIT) {
-        book_.insertOrder(order);
-    }
-
-    return trades;
+    return book_.addOrderDetailed(order).trades;
 }
 
 bool MatchingEngine::processCancelOrder(OrderId id) {
-    // No lock — we own the book in this thread
-    auto it = book_.orderIndex_.find(id);
-    if (it == book_.orderIndex_.end()) return false;
-
-    Side side = it->second.side;
-    int idx = it->second.index;
-
-    auto& level = (side == Side::BID) ? book_.bids_[idx] : book_.asks_[idx];
-    for (auto orderIt = level.begin(); orderIt != level.end(); ++orderIt) {
-        if (orderIt->id == id) {
-            level.erase(orderIt);
-            break;
-        }
-    }
-
-    book_.orderIndex_.erase(it);
-
-    if (level.empty())
-        book_.refreshBestAfterEmpty(side);
-
-    return true;
+    return book_.cancelOrder(id);
 }
 
 void MatchingEngine::runMatchingLoop() {
-    running_ = true;
-
-    while (running_) {
+    while (true) {
         auto req = queue_.dequeue();
 
         if (!req) {
@@ -76,12 +49,7 @@ void MatchingEngine::runMatchingLoop() {
         switch (req->type) {
             case OrderRequest::ADD: {
                 Order order = req->order;
-                auto trades = processAddOrder(order);
-
-                // Fire callbacks if provided
-                if (req->callback) {
-                    (*req->callback)(trades);
-                }
+                processAddOrder(order);
                 break;
             }
 
@@ -91,8 +59,7 @@ void MatchingEngine::runMatchingLoop() {
             }
 
             case OrderRequest::STOP: {
-                running_ = false;
-                break;
+                return;
             }
 
             default:
@@ -102,6 +69,8 @@ void MatchingEngine::runMatchingLoop() {
 }
 
 void MatchingEngine::stop() {
+    accepting_.store(false, std::memory_order_release);
+
     OrderRequest stopReq(OrderRequest::STOP, OrderId(0));
     while (!queue_.enqueue(stopReq)) {
         std::this_thread::yield();

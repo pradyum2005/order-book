@@ -25,12 +25,37 @@ Price OrderBook::indexToPrice(int idx) const {
     return minPrice_ + idx * tickSize_;
 }
 
-std::vector<Trade> OrderBook::addOrder(Order order) {
-    if (order.type == OrderType::LIMIT && !isValidPrice(order.price)) {
-        return {};
+std::optional<OrderRejectReason> OrderBook::validateOrder(const Order& order) const {
+    if (order.quantity == 0)
+        return OrderRejectReason::INVALID_QUANTITY;
+
+    if (order.status != OrderStatus::OPEN)
+        return OrderRejectReason::INVALID_STATUS;
+
+    if (order.filledQty > order.quantity)
+        return OrderRejectReason::INVALID_FILLED_QTY;
+
+    if (order.type == OrderType::LIMIT && !isValidPrice(order.price))
+        return OrderRejectReason::INVALID_PRICE;
+
+    if (order.type == OrderType::MARKET && order.price != 0.0)
+        return OrderRejectReason::INVALID_MARKET_ORDER;
+
+    return std::nullopt;
+}
+
+OrderResult OrderBook::addOrderDetailed(Order order) {
+    if (auto rejectReason = validateOrder(order); rejectReason.has_value())
+        return { false, order.status, rejectReason, {} };
+
+    if (orderIndex_.find(order.id) != orderIndex_.end()) {
+        return { false, order.status, OrderRejectReason::DUPLICATE_ORDER_ID, {} };
     }
 
+    OrderResult result{ true, order.status, std::nullopt, {} };
+
     std::vector<Trade> trades = matchOrder(order);
+    result.trades = trades;
 
     if (callbacks_.onTrade)
         for (const auto& t : trades)
@@ -42,7 +67,12 @@ std::vector<Trade> OrderBook::addOrder(Order order) {
             callbacks_.onOrderAdded(order);
     }
 
-    return trades;
+    result.status = order.status;
+    return result;
+}
+
+std::vector<Trade> OrderBook::addOrder(Order order) {
+    return addOrderDetailed(std::move(order)).trades;
 }
 
 void OrderBook::insertOrder(const Order& order) {
@@ -50,13 +80,15 @@ void OrderBook::insertOrder(const Order& order) {
 
     if (order.side == Side::BID) {
         bids_[idx].push_back(order);
+        auto insertedIt = std::prev(bids_[idx].end());
         if (bestBidIdx_ == -1 || idx > bestBidIdx_) bestBidIdx_ = idx;
+        orderIndex_[order.id] = { order.side, idx, insertedIt };
     } else {
         asks_[idx].push_back(order);
+        auto insertedIt = std::prev(asks_[idx].end());
         if (bestAskIdx_ == -1 || idx < bestAskIdx_) bestAskIdx_ = idx;
+        orderIndex_[order.id] = { order.side, idx, insertedIt };
     }
-
-    orderIndex_[order.id] = { order.side, idx };
 }
 
 bool OrderBook::cancelOrder(OrderId id) {
@@ -67,12 +99,14 @@ bool OrderBook::cancelOrder(OrderId id) {
     int idx = it->second.index;
 
     auto& level = (side == Side::BID) ? bids_[idx] : asks_[idx];
-    for (auto orderIt = level.begin(); orderIt != level.end(); ++orderIt) {
-        if (orderIt->id == id) {
-            level.erase(orderIt);
-            break;
-        }
+    auto orderIt = it->second.iterator;
+
+    if (orderIt == level.end() || orderIt->id != id) {
+        orderIndex_.erase(it);
+        return false;
     }
+
+    level.erase(orderIt);
 
     orderIndex_.erase(it);
 
@@ -143,7 +177,8 @@ std::vector<Trade> OrderBook::matchAgainst(Order& incoming, std::vector<PriceLev
         }
 
         while (!level.empty() && !incoming.isFilled()) {
-            Order& resting = level.front();
+            auto restingIt = level.begin();
+            Order& resting = *restingIt;
             Quantity fillQty = std::min(incoming.remainingQty(), resting.remainingQty());
 
             trades.push_back({
@@ -159,7 +194,7 @@ std::vector<Trade> OrderBook::matchAgainst(Order& incoming, std::vector<PriceLev
 
             if (resting.isFilled()) {
                 orderIndex_.erase(resting.id);
-                level.pop_front();
+                level.erase(restingIt);
             }
         }
 

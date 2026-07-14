@@ -1,30 +1,29 @@
 #pragma once
 #include "order_book.h"
+#include <array>
 #include <atomic>
 #include <thread>
 #include <vector>
 #include <optional>
-#include <functional>
 
 // --- Simple SPSC (Single Producer Single Consumer) Ring Buffer ---
 // Lock-free queue for moving orders from intake thread to matching thread.
 
 struct OrderRequest {
-    enum Type { ADD, CANCEL, QUERY_BEST, STOP } type;
+        enum Type { ADD, CANCEL, STOP } type;
     Order order;
     OrderId cancelId;
-    std::function<void(const std::vector<Trade>&)>* callback;
     
     OrderRequest() 
         : type(STOP), order(0, Side::BID, OrderType::LIMIT, 0.0, 0, 0), 
-          cancelId(0), callback(nullptr) {}
+                    cancelId(0) {}
     
     OrderRequest(Type t, const Order& o) 
-        : type(t), order(o), cancelId(0), callback(nullptr) {}
+                : type(t), order(o), cancelId(0) {}
     
     OrderRequest(Type t, OrderId id) 
         : type(t), order(0, Side::BID, OrderType::LIMIT, 0.0, 0, 0), 
-          cancelId(id), callback(nullptr) {}
+                    cancelId(id) {}
 };
 
 class SPSCOrderQueue {
@@ -35,18 +34,26 @@ public:
 
     // Producer side: enqueue an order (non-blocking)
     bool enqueue(const OrderRequest& req) {
-        size_t nextTail = (tail_ + 1) % CAPACITY;
-        if (nextTail == head_) return false;  // queue full
-        buffer_[tail_] = req;
-        tail_ = nextTail;
+        const size_t tail = tail_.load(std::memory_order_relaxed);
+        const size_t nextTail = (tail + 1) % CAPACITY;
+
+        if (nextTail == head_.load(std::memory_order_acquire))
+            return false;  // queue full
+
+        buffer_[tail] = req;
+        tail_.store(nextTail, std::memory_order_release);
         return true;
     }
 
     // Consumer side: dequeue an order (non-blocking)
     std::optional<OrderRequest> dequeue() {
-        if (head_ == tail_) return std::nullopt;  // queue empty
-        auto req = buffer_[head_];
-        head_ = (head_ + 1) % CAPACITY;
+        const size_t head = head_.load(std::memory_order_relaxed);
+
+        if (head == tail_.load(std::memory_order_acquire))
+            return std::nullopt;  // queue empty
+
+        auto req = buffer_[head];
+        head_.store((head + 1) % CAPACITY, std::memory_order_release);
         return req;
     }
 
@@ -57,13 +64,13 @@ private:
 };
 
 // --- Matching Engine with Queue Boundary ---
-// Separates order intake from matching. Matching thread owns the OrderBook,
-// producers submit orders via a lock-free queue.
+// Separates order intake from matching. The caller owns the matching thread:
+// it must stop() the engine and join the thread before destroying the engine.
 
 class MatchingEngine {
 public:
     MatchingEngine(Price minPrice, Price maxPrice, Price tickSize);
-    ~MatchingEngine();
+    ~MatchingEngine();  // best-effort shutdown signal only; caller still joins thread
 
     // Producer side: submit an order (async)
     bool submitOrder(const Order& order);
@@ -88,7 +95,7 @@ public:
 private:
     OrderBook book_;
     SPSCOrderQueue queue_;
-    std::atomic<bool> running_;
+    std::atomic<bool> accepting_;
 
     std::vector<Trade> processAddOrder(Order& order);
     bool processCancelOrder(OrderId id);

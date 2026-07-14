@@ -4,7 +4,6 @@
 #include <iostream>
 #include <iomanip>
 #include <vector>
-#include <atomic>
 #include <thread>
 #include <numeric>
  
@@ -152,39 +151,31 @@ void benchCancelThroughput(int N = 50000) {
 }
  
 // --------------------------------------------------------
-//  Benchmark 4: Concurrent writes
-//  N/2 threads each submit orders via queue to MatchingEngine.
-//  Measures total wall-clock time with real contention.
+//  Benchmark 4: SPSC writes
+//  One producer thread submits orders via queue to MatchingEngine,
+//  one consumer thread runs the matching loop.
 // --------------------------------------------------------
-void benchConcurrentInsert(int N = 100000, int numThreads = 4) {
-    printHeader("Concurrent Insert (Multi-threaded)");
-    
+void benchSpscInsert(int N = 100000) {
+    printHeader("SPSC Insert Throughput");
+
     MatchingEngine engine(90.0, 110.0, 0.01);
-    std::atomic<int> counter{0};
-    
+
     // Start matching thread
     std::thread matchThread([&]() { engine.runMatchingLoop(); });
-    
-    auto worker = [&](int threadId) {
-        int perThread = N / numThreads;
-        int base = threadId * perThread;
-        for (int i = 0; i < perThread; i++) {
-            int id = base + i;
-            Side side   = (id % 2 == 0) ? Side::BID : Side::ASK;
+
+    auto t0 = Clock::now();
+    std::thread producer([&]() {
+        for (int i = 0; i < N; i++) {
+            Side side   = (i % 2 == 0) ? Side::BID : Side::ASK;
             Price price = (side == Side::BID) ? 99.0 : 101.0;
-            Order o(id, side, OrderType::LIMIT, price, 1, id);
+            Order o(i, side, OrderType::LIMIT, price, 1, i);
             while (!engine.submitOrder(o)) {
                 std::this_thread::yield();
             }
-            counter.fetch_add(1, std::memory_order_relaxed);
         }
-    };
-    
-    auto t0 = Clock::now();
-    std::vector<std::thread> threads;
-    for (int t = 0; t < numThreads; t++)
-        threads.emplace_back(worker, t);
-    for (auto& t : threads) t.join();
+    });
+
+    producer.join();
     engine.stop();
     matchThread.join();
     auto t1 = Clock::now();
@@ -192,7 +183,7 @@ void benchConcurrentInsert(int N = 100000, int numThreads = 4) {
     double totalMs  = std::chrono::duration_cast<std::chrono::microseconds>(t1 - t0).count() / 1000.0;
     double opsPerSec = N / (totalMs / 1000.0);
     
-    printStat("Threads", numThreads, "");
+    printStat("Producers", 1, "");
     printStat("Total orders", N, "orders");
     printStat("Total time", totalMs, "ms");
     printStat("Throughput", opsPerSec, "orders/sec");
@@ -248,7 +239,7 @@ int main() {
     benchLimitInsert();
     benchMarketMatchLatency();
     benchCancelThroughput();
-    benchConcurrentInsert();
+    benchSpscInsert();
     benchCallbackOverhead();
  
     std::cout << "\n" << std::string(50, '-') << "\n";
